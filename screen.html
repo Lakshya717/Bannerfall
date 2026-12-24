@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171d20"><title>Bannerfall — Battle Simulator</title>
+<style>/*STYLES*/</style></head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 44 46" width="40" height="42" aria-hidden="true"><path d="M22 2 39 9v15q-2 12-17 20Q7 36 5 24V9Z" fill="#413b2b" stroke="#e6bf73" stroke-width="2"/><g id="blade" fill="#f3cf86"><path d="m11 10 6 2 15 18-3 3-16-18Z"/><path d="m24 34 10-10 2 2-10 10zM29 33l3-3 4 4-3 3z"/></g><use href="#blade" transform="translate(44 0) scale(-1 1)"/></svg><span>Bannerfall</span></div>
+  <div id="score"></div>
+  <div class="utilities"><button id="settings" title="Weapon settings" aria-label="Weapon settings" data-icon="sliders"></button><button id="help" title="How to play" aria-label="How to play" data-icon="help"></button></div>
+</header>
+<main>
+  <canvas id="field" aria-label="Battlefield. Tap to deploy, drag to pan, pinch or scroll to zoom."></canvas>
+  <div class="shade"></div>
+  <div id="maptools" class="panel">
+    <button id="land" aria-label="Choose battlefield"><i data-icon="map"></i><span id="place"></span><i data-icon="down"></i></button>
+    <button id="roll" title="Generate a random map" aria-label="Generate a random map" data-icon="dice"></button>
+  </div>
+  <div id="layers" class="panel" aria-label="Map view">
+    <button data-layer="Terrain" class="on" title="Terrain" aria-label="Terrain"><i data-icon="layers"></i><span>Terrain</span></button>
+    <button data-layer="Elevation" title="Elevation" aria-label="Elevation"><i data-icon="mountain"></i><span>Elevation</span></button>
+    <button data-layer="Vegetation" title="Vegetation" aria-label="Vegetation"><i data-icon="tree"></i><span>Vegetation</span></button>
+  </div>
+  <div id="legend" class="panel" hidden></div>
+  <div class="panel" id="camera"><button id="plus" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button><button id="minus" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button><button id="fit" title="Center map" aria-label="Center map" data-icon="fit"></button></div>
+  <svg id="compass" viewBox="-46 -64 92 112" aria-hidden="true"><g stroke="#473c26" stroke-width="1.5" fill="none"><circle r="29"/><circle r="33"/><circle r="25" stroke-width="4" stroke-dasharray="1 5.54"/></g><g id="rose"><path d="M0-43 8-7 0 0-8-7Z" fill="#f5e6bc" stroke="#403b27" stroke-width="1.5"/><path d="M0-43 0 0-8-7Z" fill="#403b27"/></g><use href="#rose" transform="rotate(90)"/><use href="#rose" transform="rotate(180)"/><use href="#rose" transform="rotate(270)"/><circle r="5" fill="#e3c179" stroke="#403b27" stroke-width="2"/><text x="0" y="-46" font-family="Georgia" font-weight="bold" font-size="19" text-anchor="middle" fill="#342e1e">N</text></svg>
+  <div id="unitKey" class="panel" role="img" aria-label="Crimson and Azure weapon colors. Swords are red and blue, spears are orange and cyan, bows are pink and violet."></div>
+  <div id="dock">
+    <div id="tip" role="status"></div>
+    <div id="tools" class="panel">
+      <button data-tool="deploy" class="on"><i data-icon="brush"></i>Deploy</button>
+      <button data-tool="route"><i data-icon="route"></i>Route</button>
+      <button data-tool="hold" title="Hold or release positions"><i data-icon="hold"></i>Hold</button>
+      <button data-tool="erase"><i data-icon="erase"></i>Erase</button>
+      <button data-tool="pan"><i data-icon="pan"></i>Pan</button>
+    </div>
+    <div class="panel" id="plan">
+      <div class="slot" id="army"><small>Army</small><div class="row"><button id="red" aria-label="Crimson army" title="Crimson army"></button><button id="blue" aria-label="Azure army" title="Azure army"></button></div></div>
+      <div class="slot" id="arms"><small>Weapon</small><button id="weapon"></button></div>
+      <div class="slot" id="size"><small>Brush size</small><div class="row stepper"><button id="less" aria-label="Smaller brush" data-icon="minus"></button><input id="amount" type="number" inputmode="numeric" min="1" max="15" value="5" aria-label="Brush size"><button id="more" aria-label="Larger brush" data-icon="plus"></button></div></div>
+      <div class="edits row"><button id="undo" aria-label="Undo" title="Undo" data-icon="undo"></button><button id="clear" title="Clear troops" aria-label="Clear troops" data-icon="trash"></button></div>
+      <button class="go" id="start"><i data-icon="play"></i>Start battle</button>
+    </div>
+    <div id="meter" class="panel" hidden></div><div class="panel" id="running" hidden>
+      <button class="go" id="pause" title="Pause"></button>
+      <div class="time"><small>Battle time</small><b id="timer"></b></div>
+      <div class="row" id="speed"><button data-speed="0.5">½×</button><button class="on" data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></div>
+      <button id="stop" aria-label="Return to setup" title="Return to setup" data-icon="reset"></button>
+    </div>
+  </div>
+  <aside id="ranges" class="panel" hidden aria-label="Weapon settings">
+    <div class="rhead"><strong>Weapon settings</strong><button id="dismissRanges" title="Cancel changes" aria-label="Cancel changes" data-icon="x"></button></div>
+    <div id="weaponTabs" class="row">
+      <button data-arm="0"><i data-icon="Sword"></i>Sword</button>
+      <button data-arm="1"><i data-icon="Spear"></i>Spear</button>
+      <button data-arm="2"><i data-icon="Bow"></i>Bow</button>
+    </div>
+    <div class="adjust"><label for="rangeSlide">Base</label><input id="rangeSlide" type="range" min="1" max="500" step="1" aria-label="Base range"><input type="number" inputmode="numeric" id="rangeNum" min="1" step="1" aria-label="Base range in map units" aria-describedby="rangeHelp"></div>
+    <div class="adjust"><label for="delaySlide">Ticks</label><input id="delaySlide" type="range" min="1" max="9"><input type="number" inputmode="numeric" id="delayNum" min="1" max="9" aria-label="Ticks per attack"></div>
+    <div class="terrainHeading"><strong>Terrain effects</strong><button id="copyTerrain" title="Copy both percentages to all three weapons">Copy to all weapons</button></div>
+    <div class="adjust factor">
+      <label for="elevationSlide">Elevation</label>
+      <input id="elevationSlide" type="range" min="-100" max="100" step="0.1" aria-label="Elevation effect in percent">
+      <span><input id="elevationNum" type="number" step="any" aria-label="Elevation effect in percent" aria-describedby="factorHelp">%</span>
+    </div>
+    <div class="adjust factor">
+      <label for="vegetationSlide">Vegetation</label>
+      <input id="vegetationSlide" type="range" min="-100" max="100" step="0.1" aria-label="Vegetation effect in percent">
+      <span><input id="vegetationNum" type="number" step="any" aria-label="Vegetation effect in percent" aria-describedby="factorHelp">%</span>
+    </div>
+    <div class="rhelp" id="factorHelp">At full height or density, positive values add range and negative values reduce it. Zero disables the effect.</div>
+    <div class="readout"><strong id="effective"></strong><span id="terrainEffect"></span></div>
+    <div class="modifiers">
+      <div><span><i data-icon="mountain"></i>Elevation</span><b id="elevationGain"></b></div>
+      <div><span><i data-icon="tree"></i>Vegetation</span><b id="coverLoss"></b></div>
+    </div>
+    <div class="rhelp" id="rangeHelp">Drag the gold-outlined soldier to test range. Drag the ground to pan.</div>
+    <div class="rangeKey"><span>Base range</span><span>Actual reach</span></div>
+    <div class="rbuttons"><button id="restoreWeapons">Defaults</button><button id="focusRange" title="Center preview"><i data-icon="fit"></i>Focus</button><button class="go" id="applyWeapons">Apply</button></div>
+  </aside>
+  <div id="menu" class="panel" hidden></div>
+</main>
+<dialog id="modal"><div class="dialoghead"><h2></h2><button id="close" aria-label="Close" data-icon="x"></button></div><section id="content"></section></dialog>
+<script>/*PROGRAM*/</script>
+</body></html>
